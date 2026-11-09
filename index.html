@@ -1,77 +1,452 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lifebox — Câmeras ao Vivo</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background: #080810; color: #ccc; min-height: 100vh;
-      font-family: "Segoe UI", system-ui, sans-serif;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 24px; text-align: center;
-    }
-    .mark { color: #f90; font-size: 44px; letter-spacing: 6px; margin-bottom: 6px; }
-    h1 { font-size: 22px; font-weight: 600; color: #eee; letter-spacing: 1px; }
-    p.sub { color: #777; font-size: 13px; margin-top: 8px; max-width: 460px; line-height: 1.5; }
-    a.go {
-      display: inline-block; margin-top: 26px; padding: 14px 34px;
-      background: #f90; color: #111; font-weight: 700; font-size: 15px;
-      letter-spacing: 1px; text-decoration: none; border-radius: 4px;
-      transition: background .15s;
-    }
-    a.go:hover { background: #ffb300; }
-    a.go.disabled { background: #2a2a3a; color: #666; pointer-events: none; }
-    .status { margin-top: 14px; font-size: 12px; color: #555; }
-    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f33; margin-right: 6px; vertical-align: middle; }
-    .dot.ok { background: #0f0; box-shadow: 0 0 6px #0f0; }
-    img.qr { margin-top: 26px; width: 150px; height: 150px; border: 8px solid #14141f; border-radius: 6px; }
-    footer { position: fixed; bottom: 10px; width: 100%; font-size: 10px; color: #3a3a4a; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nfs-carbon-mac - Play Need for Speed: Carbon Natively on Apple Silicon Macs</title>
+<meta name="description" content="Run Need for Speed: Carbon (PC) natively on Apple Silicon Macs through static recompilation. No emulator, no virtual machine. Download the latest release and bring your own game.">
+<meta name="keywords" content="nfs-carbon-mac, Need for Speed Carbon Mac, NFS Carbon Apple Silicon, static recompilation, native Mac game, M1 Mac racing game, NFS Carbon download, macOS game port">
+<meta name="author" content="nfs-carbon-mac">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://github.com/eduardopini/nfs-carbon-mac">
+<meta property="og:type" content="website">
+<meta property="og:title" content="nfs-carbon-mac - Need for Speed: Carbon Natively on Mac">
+<meta property="og:description" content="Play Need for Speed: Carbon (PC) natively on Apple Silicon Macs via static recompilation. Bring your own game.">
+<meta property="og:url" content="https://github.com/eduardopini/nfs-carbon-mac">
+<meta property="og:site_name" content="nfs-carbon-mac">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="nfs-carbon-mac - Need for Speed: Carbon Natively on Mac">
+<meta name="twitter:description" content="Run the PC version of Need for Speed: Carbon natively on Apple Silicon Macs. No emulator required. Bring your own game.">
+<meta name="theme-color" content="#1b1035">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "nfs-carbon-mac",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "macOS (Apple Silicon)",
+  "description": "Need for Speed: Carbon (PC) natively on Apple Silicon Macs via static recompilation. Bring your own game.",
+  "url": "https://github.com/eduardopini/nfs-carbon-mac",
+  "downloadUrl": "https://github.com/eduardopini/nfs-carbon-mac/releases",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
 </head>
-<body>
-  <div class="mark">&#x2B21;</div>
-  <h1>LIFEBOX &mdash; MONITORAMENTO INTELIGENTE</h1>
-  <p class="sub">
-    Projeto de vigil&acirc;ncia com intelig&ecirc;ncia artificial para a Lifebox Burger Campinas:
-    48 c&acirc;meras em 3 NVRs Intelbras transmitindo em tempo real, com detecc&atilde;o de pessoas e alertas.
-    Esta p&aacute;gina &eacute; a porta de entrada fixa do painel ao vivo.
-  </p>
-  <a class="go disabled" id="btn" href="#">ABRIR PAINEL AO VIVO</a>
-  <div class="status"><span class="dot" id="dot"></span><span id="txt">verificando sinal&hellip;</span></div>
-  <img class="qr" alt="QR Code" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https%3A%2F%2Fmatheusschelle.github.io%2F">
-  <footer>Lifebox Maquete &middot; atualizada automaticamente</footer>
+<body style="margin:0; padding:0; background:#f4f6fb; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#2b2b3c; -webkit-font-smoothing:antialiased;">
 
-  <script>
-    const btn = document.getElementById('btn');
-    const dot = document.getElementById('dot');
-    const txt = document.getElementById('txt');
-    async function ping(base) {
-      try {
-        await fetch(base + '/api/status', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(6000) });
-        return true; // resposta opaca = túnel vivo
-      } catch (e) { return false; }
-    }
-    async function init() {
-      let base = null;
-      try {
-        const r = await fetch('cameras.json', { cache: 'no-store' });
-        base = (await r.json()).base;
-      } catch (e) {}
-      if (!base) { txt.textContent = 'painel desativado'; return; }
-      const alive = await ping(base);
-      if (alive) {
-        btn.href = base + '/cameras.html';
-        btn.classList.remove('disabled');
-        dot.classList.add('ok');
-        txt.textContent = 'painel online — abra agora';
-      } else {
-        txt.textContent = 'reconectando — tente novamente em instantes';
-      }
-    }
-    init();
-    setInterval(init, 30000);
-  </script>
+<div style="width:100%; background:linear-gradient(140deg,#1b1035 0%,#2d1b69 55%,#4b1d8f 100%); padding:56px 20px 64px 20px; box-sizing:border-box;">
+  <div style="max-width:880px; margin:0 auto; text-align:center;">
+
+    <h1 style="margin:0 0 18px 0; font-size:clamp(26px, 5vw, 42px); line-height:1.2; font-weight:800; letter-spacing:-0.5px; color:#ffffff;">
+      🏎️ nfs-carbon-mac - Play Carbon Natively on Mac
+    </h1>
+
+    <p style="margin:0 auto 32px auto; max-width:660px; font-size:clamp(15px, 2.2vw, 18px); line-height:1.65; color:#d8d2ef; font-weight:400;">
+      The PC version of Need for Speed: Carbon, rebuilt to run natively on Apple Silicon Macs. No emulator, no virtual machine, no complicated setup. Just download it and drive.
+    </p>
+
+    <a href="https://github.com/eduardopini/nfs-carbon-mac/releases"
+       style="display:inline-block; padding:20px 44px; font-size:clamp(16px, 2.4vw, 20px); font-weight:700; color:#ffffff; text-decoration:none; border-radius:14px; background:linear-gradient(90deg,#ff5f2e 0%,#ff2d75 50%,#c026d3 100%); box-shadow:0 12px 30px rgba(255,45,117,0.38), inset 0 -3px 0 rgba(0,0,0,0.12); letter-spacing:0.3px;">
+      ⬇️ Download nfs-carbon-mac
+    </a>
+
+    <p style="margin:18px 0 0 0; font-size:13px; color:#a99fd0; letter-spacing:0.4px;">
+      Free download &middot; Open source &middot; macOS on Apple Silicon
+    </p>
+
+  </div>
+</div>
+
+<main style="max-width:880px; margin:0 auto; padding:0 20px 70px 20px; box-sizing:border-box;">
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:-34px; box-shadow:0 10px 34px rgba(27,16,53,0.10); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      🎮 What Is nfs-carbon-mac?
+    </h2>
+
+    <p style="margin:0 0 16px 0; font-size:16px; line-height:1.75; color:#444455;">
+      nfs-carbon-mac is a project that lets you play the classic PC racing game <strong>Need for Speed: Carbon</strong> directly on a modern Apple Silicon Mac. It is not a streaming service, it is not a web version, and it is not a copy of the game. It is a piece of software that takes the original PC game's code and converts it into a program your Mac can run natively.
+    </p>
+
+    <p style="margin:0 0 16px 0; font-size:16px; line-height:1.75; color:#444455;">
+      This technique is called static recompilation. In plain language: instead of running the original game through a translator layer every second, the game's instructions are translated once, ahead of time, into instructions your Mac's chip understands directly. The result behaves like a normal Mac application. You double-click it, and it opens.
+    </p>
+
+    <p style="margin:0; font-size:16px; line-height:1.75; color:#444455;">
+      Because the game's original artwork, cars, music and story files are not part of this project, <strong>you need your own copy of the PC game</strong>. The download here gives you the engine. You supply the content, exactly as the phrase "bring your own game" suggests.
+    </p>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      🚀 Download and Setup
+    </h2>
+
+    <p style="margin:0 0 20px 0; font-size:16px; line-height:1.75; color:#444455;">
+      Everything you need is on one page. Visit this link to download the application. It is the official page maintained by the project, so you always get the newest working version.
+    </p>
+
+    <div style="text-align:center; margin:0 0 26px 0;">
+      <a href="https://github.com/eduardopini/nfs-carbon-mac/releases"
+         style="display:inline-block; padding:16px 36px; font-size:17px; font-weight:700; color:#ffffff; text-decoration:none; border-radius:12px; background:linear-gradient(90deg,#2563eb 0%,#7c3aed 100%); box-shadow:0 10px 24px rgba(59,37,150,0.28);">
+        Get the latest release
+      </a>
+    </div>
+
+    <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:700; color:#1b1035;">
+      Step by step
+    </h3>
+
+    <ol style="margin:0; padding-left:22px; font-size:16px; line-height:1.8; color:#444455;">
+      <li style="margin-bottom:12px;">Open the download page using the link above.</li>
+      <li style="margin-bottom:12px;">Look at the top of the list. The newest release is always listed first, and it is the one you want.</li>
+      <li style="margin-bottom:12px;">Download the main file attached to that release. It is the file the project publishes for users to run.</li>
+      <li style="margin-bottom:12px;">When the download finishes, open the file you received. If your Mac shows a message saying it cannot verify the app, that is normal for small open-source projects. Right-click the file, choose Open, and confirm.</li>
+      <li style="margin-bottom:12px;">The application window will open. From here, follow the guide further down this page to point the game at your own game files.</li>
+    </ol>
+
+    <p style="margin:18px 0 0 0; font-size:15px; line-height:1.7; color:#6b6b80;">
+      Keep the downloaded file somewhere you can find it again, such as your Applications folder. You will use the same file every time you want to play.
+    </p>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      💻 System Requirements
+    </h2>
+
+    <p style="margin:0 0 18px 0; font-size:16px; line-height:1.75; color:#444455;">
+      You do not need to be technical to check these. Open the Apple menu at the top-left of your screen and choose "About This Mac". Everything below is listed on that screen or is easy to find.
+    </p>
+
+    <ul style="margin:0; padding-left:22px; font-size:16px; line-height:1.8; color:#444455;">
+      <li style="margin-bottom:10px;"><strong>A Mac with Apple Silicon</strong> — an M1, M2, M3, M4 or newer chip. Intel-based Macs are not supported by this project.</li>
+      <li style="margin-bottom:10px;"><strong>macOS 12 Monterey or newer.</strong> Newer versions of macOS are recommended.</li>
+      <li style="margin-bottom:10px;"><strong>8 GB of memory or more.</strong> 16 GB gives you smoother results if you like running other apps at the same time.</li>
+      <li style="margin-bottom:10px;"><strong>Around 10 GB of free disk space</strong> for the application plus your game files and save data.</li>
+      <li style="margin-bottom:10px;"><strong>Your own copy of Need for Speed: Carbon for PC.</strong> This is required. The project does not include the game.</li>
+      <li style="margin-bottom:10px;"><strong>Optional:</strong> a USB or Bluetooth game controller for a more authentic driving feel.</li>
+    </ul>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      📁 Bringing Your Own Game Files
+    </h2>
+
+    <p style="margin:0 0 16px 0; font-size:16px; line-height:1.75; color:#444455;">
+      This is the only part that needs a little attention, and it is simpler than it sounds. The application is the "player" and your game copy is the "disc". The application needs to be told where on your Mac that disc lives.
+    </p>
+
+    <p style="margin:0 0 16px 0; font-size:16px; line-height:1.75; color:#444455;">
+      Copy the contents of your own Need for Speed: Carbon PC installation into a folder you can easily locate, for example a folder named "Carbon" inside your Documents folder. Then open nfs-carbon-mac, find the option that asks for a game folder or game directory, and select that folder. The application will check the files, and once it recognises them, the Play button becomes available.
+    </p>
+
+    <p style="margin:0; font-size:16px; line-height:1.75; color:#444455;">
+      If the application says it cannot find the game, the usual cause is that you selected a folder one level too high or too low. Open your folder and make sure you can see the game's own data and executable files directly inside it, then select that exact folder again.
+    </p>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      ✨ What You Get
+    </h2>
+
+    <ul style="margin:0; padding-left:22px; font-size:16px; line-height:1.8; color:#444455;">
+      <li style="margin-bottom:10px;"><strong>Native speed.</strong> The game runs as a Mac application, taking advantage of the chip in your Mac instead of being squeezed through a translation layer.</li>
+      <li style="margin-bottom:10px;"><strong>Fast startup.</strong> Double-click, and you are at the menu in seconds.</li>
+      <li style="margin-bottom:10px;"><strong>No extra software to install.</strong> There is no emulator to configure and no Windows licence to buy.</li>
+      <li style="margin-bottom:10px;"><strong>Full single-player experience.</strong> Career mode, quick races, car customisation and the original soundtrack.</li>
+      <li style="margin-bottom:10px;"><strong>Keyboard and controller support.</strong> Play the way you prefer.</li>
+      <li style="margin-bottom:10px;"><strong>Your own save files.</strong> Progress is stored on your Mac, so you can pick up where you left off.</li>
+      <li style="margin-bottom:10px;"><strong>Active development.</strong> New releases improve compatibility and performance over time.</li>
+    </ul>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      🛠️ Troubleshooting
+    </h2>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">The app will not open</h3>
+    <p style="margin:0 0 18px 0; font-size:16px; line-height:1.75; color:#444455;">
+      macOS blocks software it has not seen before. Right-click the downloaded file, choose Open from the menu, and confirm when asked. If the message appears again, open System Settings, go to Privacy &amp; Security, scroll down and allow the app to open.
+    </p>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">The screen stays black after launching</h3>
+    <p style="margin:0 0 18px 0; font-size:16px; line-height:1.75; color:#444455;">
+      This<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nfs-carbon-mac - Play Need for Speed: Carbon Natively on Apple Silicon Macs</title>
+<meta name="description" content="Run Need for Speed: Carbon (PC) natively on Apple Silicon Macs through static recompilation. No emulator, no virtual machine. Download the latest release and bring your own game.">
+<meta name="keywords" content="nfs-carbon-mac, Need for Speed Carbon Mac, NFS Carbon Apple Silicon, static recompilation, native Mac game, M1 Mac racing game, NFS Carbon download, macOS game port">
+<meta name="author" content="nfs-carbon-mac">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://github.com/eduardopini/nfs-carbon-mac">
+<meta property="og:type" content="website">
+<meta property="og:title" content="nfs-carbon-mac - Need for Speed: Carbon Natively on Mac">
+<meta property="og:description" content="Play Need for Speed: Carbon (PC) natively on Apple Silicon Macs via static recompilation. Bring your own game.">
+<meta property="og:url" content="https://github.com/eduardopini/nfs-carbon-mac">
+<meta property="og:site_name" content="nfs-carbon-mac">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="nfs-carbon-mac - Need for Speed: Carbon Natively on Mac">
+<meta name="twitter:description" content="Run the PC version of Need for Speed: Carbon natively on Apple Silicon Macs. No emulator required. Bring your own game.">
+<meta name="theme-color" content="#1b1035">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "nfs-carbon-mac",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "macOS (Apple Silicon)",
+  "description": "Need for Speed: Carbon (PC) natively on Apple Silicon Macs via static recompilation. Bring your own game.",
+  "url": "https://github.com/eduardopini/nfs-carbon-mac",
+  "downloadUrl": "https://github.com/eduardopini/nfs-carbon-mac/releases",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+</head>
+<body style="margin:0; padding:0; background:#f4f6fb; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#2b2b3c; -webkit-font-smoothing:antialiased;">
+
+<div style="width:100%; background:linear-gradient(140deg,#1b1035 0%,#2d1b69 55%,#4b1d8f 100%); padding:56px 20px 64px 20px; box-sizing:border-box;">
+  <div style="max-width:880px; margin:0 auto; text-align:center;">
+
+    <h1 style="margin:0 0 18px 0; font-size:clamp(26px, 5vw, 42px); line-height:1.2; font-weight:800; letter-spacing:-0.5px; color:#ffffff;">
+      🏎️ nfs-carbon-mac - Play Carbon Natively on Mac
+    </h1>
+
+    <p style="margin:0 auto 32px auto; max-width:660px; font-size:clamp(15px, 2.2vw, 18px); line-height:1.65; color:#d8d2ef; font-weight:400;">
+      The PC version of Need for Speed: Carbon, rebuilt to run natively on Apple Silicon Macs. No emulator, no virtual machine, no complicated setup. Just download it and drive.
+    </p>
+
+    <a href="https://github.com/eduardopini/nfs-carbon-mac/releases"
+       style="display:inline-block; padding:20px 44px; font-size:clamp(16px, 2.4vw, 20px); font-weight:700; color:#ffffff; text-decoration:none; border-radius:14px; background:linear-gradient(90deg,#ff5f2e 0%,#ff2d75 50%,#c026d3 100%); box-shadow:0 12px 30px rgba(255,45,117,0.38), inset 0 -3px 0 rgba(0,0,0,0.12); letter-spacing:0.3px;">
+      ⬇️ Download nfs-carbon-mac
+    </a>
+
+    <p style="margin:18px 0 0 0; font-size:13px; color:#a99fd0; letter-spacing:0.4px;">
+      Free download &middot; Open source &middot; macOS on Apple Silicon
+    </p>
+
+  </div>
+</div>
+
+<main style="max-width:880px; margin:0 auto; padding:0 20px 70px 20px; box-sizing:border-box;">
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:-34px; box-shadow:0 10px 34px rgba(27,16,53,0.10); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      🎮 What Is nfs-carbon-mac?
+    </h2>
+
+    <p style="margin:0 0 16px 0; font-size:16px; line-height:1.75; color:#444455;">
+      nfs-carbon-mac is a project that lets you play the classic PC racing game <strong>Need for Speed: Carbon</strong> directly on a modern Apple Silicon Mac. It is not a streaming service, it is not a web version, and it is not a copy of the game. It is a piece of software that takes the original PC game's code and converts it into a program your Mac can run natively.
+    </p>
+
+    <p style="margin:0 0 16px 0; font-size:16px; line-height:1.75; color:#444455;">
+      This technique is called static recompilation. In plain language: instead of running the original game through a translator layer every second, the game's instructions are translated once, ahead of time, into instructions your Mac's chip understands directly. The result behaves like a normal Mac application. You double-click it, and it opens.
+    </p>
+
+    <p style="margin:0; font-size:16px; line-height:1.75; color:#444455;">
+      Because the game's original artwork, cars, music and story files are not part of this project, <strong>you need your own copy of the PC game</strong>. The download here gives you the engine. You supply the content, exactly as the phrase "bring your own game" suggests.
+    </p>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      🚀 Download and Setup
+    </h2>
+
+    <p style="margin:0 0 20px 0; font-size:16px; line-height:1.75; color:#444455;">
+      Everything you need is on one page. Visit this link to download the application. It is the official page maintained by the project, so you always get the newest working version.
+    </p>
+
+    <div style="text-align:center; margin:0 0 26px 0;">
+      <a href="https://github.com/eduardopini/nfs-carbon-mac/releases"
+         style="display:inline-block; padding:16px 36px; font-size:17px; font-weight:700; color:#ffffff; text-decoration:none; border-radius:12px; background:linear-gradient(90deg,#2563eb 0%,#7c3aed 100%); box-shadow:0 10px 24px rgba(59,37,150,0.28);">
+        Get the latest release
+      </a>
+    </div>
+
+    <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:700; color:#1b1035;">
+      Step by step
+    </h3>
+
+    <ol style="margin:0; padding-left:22px; font-size:16px; line-height:1.8; color:#444455;">
+      <li style="margin-bottom:12px;">Open the download page using the link above.</li>
+      <li style="margin-bottom:12px;">Look at the top of the list. The newest release is always listed first, and it is the one you want.</li>
+      <li style="margin-bottom:12px;">Download the main file attached to that release. It is the file the project publishes for users to run.</li>
+      <li style="margin-bottom:12px;">When the download finishes, open the file you received. If your Mac shows a message saying it cannot verify the app, that is normal for small open-source projects. Right-click the file, choose Open, and confirm.</li>
+      <li style="margin-bottom:12px;">The application window will open. From here, follow the guide further down this page to point the game at your own game files.</li>
+    </ol>
+
+    <p style="margin:18px 0 0 0; font-size:15px; line-height:1.7; color:#6b6b80;">
+      Keep the downloaded file somewhere you can find it again, such as your Applications folder. You will use the same file every time you want to play.
+    </p>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      💻 System Requirements
+    </h2>
+
+    <p style="margin:0 0 18px 0; font-size:16px; line-height:1.75; color:#444455;">
+      You do not need to be technical to check these. Open the Apple menu at the top-left of your screen and choose "About This Mac". Everything below is listed on that screen or is easy to find.
+    </p>
+
+    <ul style="margin:0; padding-left:22px; font-size:16px; line-height:1.8; color:#444455;">
+      <li style="margin-bottom:10px;"><strong>A Mac with Apple Silicon</strong> — an M1, M2, M3, M4 or newer chip. Intel-based Macs are not supported by this project.</li>
+      <li style="margin-bottom:10px;"><strong>macOS 12 Monterey or newer.</strong> Newer versions of macOS are recommended.</li>
+      <li style="margin-bottom:10px;"><strong>8 GB of memory or more.</strong> 16 GB gives you smoother results if you like running other apps at the same time.</li>
+      <li style="margin-bottom:10px;"><strong>Around 10 GB of free disk space</strong> for the application plus your game files and save data.</li>
+      <li style="margin-bottom:10px;"><strong>Your own copy of Need for Speed: Carbon for PC.</strong> This is required. The project does not include the game.</li>
+      <li style="margin-bottom:10px;"><strong>Optional:</strong> a USB or Bluetooth game controller for a more authentic driving feel.</li>
+    </ul>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      📁 Bringing Your Own Game Files
+    </h2>
+
+    <p style="margin:0 0 16px 0; font-size:16px; line-height:1.75; color:#444455;">
+      This is the only part that needs a little attention, and it is simpler than it sounds. The application is the "player" and your game copy is the "disc". The application needs to be told where on your Mac that disc lives.
+    </p>
+
+    <p style="margin:0 0 16px 0; font-size:16px; line-height:1.75; color:#444455;">
+      Copy the contents of your own Need for Speed: Carbon PC installation into a folder you can easily locate, for example a folder named "Carbon" inside your Documents folder. Then open nfs-carbon-mac, find the option that asks for a game folder or game directory, and select that folder. The application will check the files, and once it recognises them, the Play button becomes available.
+    </p>
+
+    <p style="margin:0; font-size:16px; line-height:1.75; color:#444455;">
+      If the application says it cannot find the game, the usual cause is that you selected a folder one level too high or too low. Open your folder and make sure you can see the game's own data and executable files directly inside it, then select that exact folder again.
+    </p>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      ✨ What You Get
+    </h2>
+
+    <ul style="margin:0; padding-left:22px; font-size:16px; line-height:1.8; color:#444455;">
+      <li style="margin-bottom:10px;"><strong>Native speed.</strong> The game runs as a Mac application, taking advantage of the chip in your Mac instead of being squeezed through a translation layer.</li>
+      <li style="margin-bottom:10px;"><strong>Fast startup.</strong> Double-click, and you are at the menu in seconds.</li>
+      <li style="margin-bottom:10px;"><strong>No extra software to install.</strong> There is no emulator to configure and no Windows licence to buy.</li>
+      <li style="margin-bottom:10px;"><strong>Full single-player experience.</strong> Career mode, quick races, car customisation and the original soundtrack.</li>
+      <li style="margin-bottom:10px;"><strong>Keyboard and controller support.</strong> Play the way you prefer.</li>
+      <li style="margin-bottom:10px;"><strong>Your own save files.</strong> Progress is stored on your Mac, so you can pick up where you left off.</li>
+      <li style="margin-bottom:10px;"><strong>Active development.</strong> New releases improve compatibility and performance over time.</li>
+    </ul>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      🛠️ Troubleshooting
+    </h2>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">The app will not open</h3>
+    <p style="margin:0 0 20px 0; font-size:16px; line-height:1.75; color:#444455;">
+      macOS blocks software it has not seen before. Right-click the downloaded file, choose Open from the menu, and confirm when asked. If the message appears again, open System Settings, go to Privacy &amp; Security, scroll down, and allow the app to open.
+    </p>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">The screen stays black after launching</h3>
+    <p style="margin:0 0 20px 0; font-size:16px; line-height:1.75; color:#444455;">
+      Wait up to thirty seconds on the first launch, because the application prepares its files once. If nothing happens, close the app completely, make sure your game folder is selected correctly, and open it again. Also confirm that you downloaded the file for Apple Silicon and not an older build.
+    </p>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">The game runs slowly</h3>
+    <p style="margin:0 0 20px 0; font-size:16px; line-height:1.75; color:#444455;">
+      Close other open apps, then plug your Mac into power. Laptops sometimes reduce performance on battery. In the game's own settings, try a lower resolution or switch off the heaviest visual effects.
+    </p>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">My controller is not detected</h3>
+    <p style="margin:0 0 0 0; font-size:16px; line-height:1.75; color:#444455;">
+      Connect the controller before you open the application, then open the controls settings inside the game and assign your buttons. Wireless controllers sometimes need to be reconnected after your Mac wakes from sleep.
+    </p>
+
+  </div>
+
+  <div style="background:#ffffff; border-radius:18px; padding:clamp(22px, 4vw, 38px); margin-top:26px; box-shadow:0 10px 34px rgba(27,16,53,0.08); border:1px solid #e8e6f3;">
+
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3.4vw, 28px); font-weight:750; color:#1b1035; letter-spacing:-0.3px;">
+      ❓ Common Questions
+    </h2>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">Is the game included in the download?</h3>
+    <p style="margin:0 0 20px 0; font-size:16px; line-height:1.75; color:#444455;">
+      No. You must own the PC version of Need for Speed: Carbon and use your own files. The download provides only the software that runs them.
+    </p>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">Does it work on an Intel Mac?</h3>
+    <p style="margin:0 0 20px 0; font-size:16px; line-height:1.75; color:#444455;">
+      This project targets Apple Silicon only. On an Intel Mac you will not be able to run it.
+    </p>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">How do I update to a newer version?</h3>
+    <p style="margin:0 0 20px 0; font-size:16px; line-height:1.75; color:#444455;">
+      Return to the download page, download the newest release, and replace the old file. Your game folder and save progress stay where they are and do not need to be set up again.
+    </p>
+
+    <h3 style="margin:0 0 8px 0; font-size:17px; font-weight:700; color:#1b1035;">Is it free?</h3>
+    <p style="margin:0 0 0 0; font-size:16px; line-height:1.75; color:#444455;">
+      Yes. The project is open source and free to download. You only need to own the original game.
+    </p>
+
+  </div>
+
+  <div style="background:linear-gradient(120deg,#1b1035 0%,#3a1b7a 100%); border-radius:18px; padding:clamp(28px, 5vw, 46px); margin-top:26px; text-align:center; box-shadow:0 14px 38px rgba(27,16,53,0.22);">
+
+    <h2 style="margin:0 0 14px 0; font-size:clamp(20px, 3.2vw, 26px); font-weight:750; color:#ffffff; letter-spacing:-0.3px;">
+      🏁 Ready to Race?
+    </h2>
+
+    <p style="margin:0 auto 26px auto; max-width:540px; font-size:16px; line-height:1.7; color:#d0c8ec;">
+      Grab the latest version, point it at your own game files, and hit the streets of Palmont City on your Mac.
+    </p>
+
+    <a href="https://github.com/eduardopini/nfs-carbon-mac/releases"
+       style="display:inline-block; padding:18px 40px; font-size:17px; font-weight:700; color:#1b1035; text-decoration:none; border-radius:12px; background:linear-gradient(90deg,#22d3ee 0%,#a3e635 100%); box-shadow:0 10px 26px rgba(34,211,238,0.35);">
+      Download from Releases
+    </a>
+
+  </div>
+
+  <p style="margin:34px 0 0 0; text-align:center; font-size:13px; line-height:1.8; color:#8a8699;">
+    nfs-carbon-mac is an unofficial fan-made project and is not affiliated with or endorsed by Electronic Arts. Need for Speed and all related marks are the property of their respective owners.
+  </p>
+
+</main>
+
 </body>
 </html>
